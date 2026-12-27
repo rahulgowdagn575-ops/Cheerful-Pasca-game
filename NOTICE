@@ -1,0 +1,44 @@
+Third-Party Notices & Attributions — Cheerful Pasca
+===================================================
+
+The original game and Android application are:
+Copyright (c) 2026 Rahul G N. All rights reserved. (See LICENSE.)
+
+The following third-party assets and libraries remain licensed by their
+respective authors under their original licenses:
+
+1. Third-Party 3D Models (Sketchfab Creative Commons Attributions)
+------------------------------------------------------------------
+- "2025 Toyota Fortuner Sigma 4 Neo Drive" by Ddiaz Design
+  https://sketchfab.com/3d-models/2025-toyota-fortuner-sigma-4-neo-drive-f0a74cbf36d94b3099410312d7abf154
+  License: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Changes: Compressed for mobile playback.
+
+- "Japanese bus Nagoya City Bus (Aichi)" by VRC-IW
+  https://sketchfab.com/3d-models/japanese-bus-nagoya-city-bus-aichi-37c0a04a7aef4139b6aa037d17e768e5
+  License: CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)
+  Changes: Resized for city scale.
+
+- "1970 Buick GSX" by OUTPISTON
+  https://sketchfab.com/3d-models/1970-buick-gsx-121bbfc2b4ef4c72a52f4c664765e69c
+  License: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Changes: Compressed for mobile playback.
+
+- "2022 Suzuki Swift 1.2 GLX" by Ddiaz Design
+  https://sketchfab.com/3d-models/2022-suzuki-swift-12-glx-f6c3e0570046406483f1be8ccf3d28b5
+  License: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Changes: Compressed for mobile playback.
+
+- "Gravel Rally tree pack (27 trees, 3 seasons)" by deni_spa
+  https://sketchfab.com/3d-models/gravel-rally-tree-pack-27-trees-3-seasons-65da19fc1a4449a988f8dbaf2513ae59
+  License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Changes: Trimmed for performance.
+
+NOTE: The four vehicle models above use Non-Commercial (NC) Creative Commons
+licenses and must be replaced before any commercial distribution or monetization.
+
+2. Third-Party Libraries
+------------------------
+- Three.js (r128), GLTFLoader, BufferGeometryUtils
+  Copyright (c) 2010-2021 Three.js Authors
+  License: MIT License (https://opensource.org/licenses/MIT)

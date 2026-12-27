@@ -3,9 +3,10 @@ Cheerful Pasca — Software & Asset Licensing Notice
 
 1. Original Game & Android App
    Copyright © 2026 Rahul G N. All rights reserved.
-   All original Android host code, cockpit console UI, procedural 3D sports bike
-   model, procedural Web Audio vehicle engines, and original background music are
-   owned by Rahul G N.
+   All original Android host code, cockpit and walking console UI, procedural
+   3D sports bike model, procedural instancing system, real-time graphics
+   pipeline, procedural Web Audio vehicle engines, and original background music
+   are owned by Rahul G N.
 
 2. Third-Party 3D Models (Sketchfab Creative Commons Attributions)
    - "2025 Toyota Fortuner Sigma 4 Neo Drive" by Ddiaz Design
