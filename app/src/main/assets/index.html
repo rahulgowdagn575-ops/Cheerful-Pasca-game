@@ -473,25 +473,19 @@ else{hub(-14,5,13.2,2.8);hub(14,5,13.2,2.8);both(2.5,2,3,dk,9,15,11.5);both(1.2,
 const _shadTex=(()=>{const k=document.createElement('canvas');k.width=128;k.height=64;const q=k.getContext('2d'),g=q.createRadialGradient(64,32,6,64,32,58);g.addColorStop(0,'rgba(0,0,0,0.68)');g.addColorStop(0.55,'rgba(0,0,0,0.34)');g.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=g;q.fillRect(0,0,128,64);return new T.CanvasTexture(k)})();
 const _shadMat=new T.MeshBasicMaterial({map:_shadTex,transparent:true,depthWrite:false,opacity:.82});
 const _beamMat=new T.MeshBasicMaterial({color:'#fff5cc',transparent:true,opacity:0,depthWrite:false});
-const _brakeMatOff=new T.MeshBasicMaterial({color:'#7a0b12'});
-const _brakeMatOn=new T.MeshBasicMaterial({color:'#ff1f2d'});
 function addGroundPolish(grp,len,wid,hasLights){
   const sh=new T.Mesh(new T.PlaneGeometry(len,wid),_shadMat);
   sh.rotation.x=-Math.PI/2;sh.position.set(0,.42,0);grp.add(sh);
   if(hasLights){
-    const beams=[],brakes=[];
+    const beams=[];
     for(const s of [-1,1]){
       const b=new T.Mesh(new T.PlaneGeometry(58,wid*.36),_beamMat);
       b.rotation.x=-Math.PI/2;b.position.set(len*.5+26,.55,s*wid*.24);
       grp.add(b);beams.push(b);
-      const bk=new T.Mesh(new T.BoxGeometry(1.1,2.2,wid*.16),_brakeMatOff);
-      bk.position.set(-len*.47,12,s*wid*.3);bk.userData.isBrake=true;
-      grp.add(bk);brakes.push(bk);
     }
-    grp._beams=beams;grp._brakes=brakes;
+    grp._beams=beams;
   }
 }
-function bindBrakes(grp){const b=[];grp.traverse(o=>{if(o.isMesh&&o.userData.isBrake)b.push(o)});grp._brakes=b;return grp}
 let coach=null;
 new T.GLTFLoader().parse(Uint8Array.from(atob(BUS),ch=>ch.charCodeAt(0)).buffer,'',gl=>{
 const body=gl.scene;body.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const m=o.material;if(m.map){m.map.encoding=T.LinearEncoding;m.map.anisotropy=8}m.roughness=.32;m.metalness=.36;m.envMapIntensity=1.4}});
@@ -542,11 +536,10 @@ if(kind=='cop')m.lamp=cube(m,5,3,14,new T.MeshBasicMaterial(),-4,25,0)}
 sc.add(m);return m}
 function put(o,kind,col){let m=models.get(o);if(o===me&&hero&&m!==hero){if(m)m.visible=false;m=hero;models.set(o,m)}
 if(kind=='car'&&o.isBike){if(!o.sw&&window.buildSportBike){o.sw=window.buildSportBike(T,col);addGroundPolish(o.sw,42,16,true);sc.add(o.sw);o.hl=20;o.hw=8}if(o.sw&&m!==o.sw){if(m)m.visible=false;m=o.sw;models.set(o,m)}if(m&&m.rider)m.rider.visible=(o===ride||!!o.ai||Math.abs(o.v||0)>1.5);if(m&&m.wheels){const sp=(o.v||0);m.wheels.forEach(w=>w.rotation.z-=sp*0.008)}}
-else if(kind=='car'&&o.isBus){if(coach){if(!o.bus){o.bus=bindBrakes(coach.clone());sc.add(o.bus);o.hl=66;o.hw=16}if(m!==o.bus){if(m)m.visible=false;m=o.bus;models.set(o,m)}}}
-else if(kind=='car'){const ci=o.carType??0,f=fleet[ci];if(!o.sw&&f){o.sw=bindBrakes(f.clone());sc.add(o.sw);o.hl=[34,35,28][ci];o.hw=[14,14,13][ci]}if(o.sw&&m!==o.sw){if(m)m.visible=false;m=o.sw;models.set(o,m)}}
+else if(kind=='car'&&o.isBus){if(coach){if(!o.bus){o.bus=coach.clone();sc.add(o.bus);o.hl=66;o.hw=16}if(m!==o.bus){if(m)m.visible=false;m=o.bus;models.set(o,m)}}}
+else if(kind=='car'){const ci=o.carType??0,f=fleet[ci];if(!o.sw&&f){o.sw=f.clone();sc.add(o.sw);o.hl=[34,35,28][ci];o.hw=[14,14,13][ci]}if(o.sw&&m!==o.sw){if(m)m.visible=false;m=o.sw;models.set(o,m)}}
 if(kind=='cop'&&fleet[0]){if(!o.sw){o.sw=fleet[0].clone();patrol(o.sw);o.sw.lamp={material:{color:{set(){}}}};sc.add(o.sw);o.hl=34;o.hw=14}if(m!==o.sw){if(m)m.visible=false;m=o.sw;models.set(o,m)}}
 if(!m){m=model(kind,col);detail(m,kind,col);models.set(o,m)}m.position.set(o.x,0,o.y);m.rotation.y=-(o.a||0);m.visible=!!view||o===me||dist(o,ride||me)<(high?1100:550);
-if(m._brakes){const brk=(o===ride&&(!!K[' ']||!!((K.arrowdown||K.s)&&o.v>10)))||(o.ai&&o.v<10);const bm=brk?_brakeMatOn:_brakeMatOff;for(let i=0;i<m._brakes.length;i++)m._brakes[i].material=bm}
 if(m.limbs){const s=Math.hypot(o.x-(m.px??o.x),o.y-(m.py??o.y));m.px=o.x;m.py=o.y;m.ph=(m.ph||0)+s*.3;const w=s>.02&&s<20?Math.sin(m.ph)*.7:0;m.limbs.forEach((l,i)=>{l.rotation.z=(i==0||i==3?w:-w);l.joint.rotation.z=i<2?-Math.abs(w)*.9:Math.abs(w)*.6+.15});m.position.y=Math.abs(w)*1.2}
 if(m.mixer){const s=Math.hypot(o.x-(m.px??o.x),o.y-(m.py??o.y));m.px=o.x;m.py=o.y;if(s>.02&&s<20)m.mixer.update(s/55);else{m.act.time=0;m.mixer.update(0)}}
 if(m.doors)m.doors.forEach((h,i)=>h.rotation.y=enter&&enter.n===o&&enter.s==i*2-1&&enter.t>.45?enter.s*Math.sin(Math.min(1,(enter.t-.45)/.85)*Math.PI)*1.2:0);
