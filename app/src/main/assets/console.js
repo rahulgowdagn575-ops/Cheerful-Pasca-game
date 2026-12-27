@@ -101,6 +101,17 @@
         <span id="wheel-horn-hint">STEER</span>
       </div>`);
 
+    // 2b. Compact Left/Right Arrow Steering (DEFAULT driving mode — saves screen space!)
+    const steerArrows = makeEl(`
+      <div id="steer-arrows" aria-label="Steering arrows">
+        <button class="steer-arrow-btn" id="btn-steer-left" type="button" aria-label="Steer left">
+          <svg viewBox="0 0 24 24"><path d="M15.4 16.6L10.8 12l4.6-4.6L14 6l-6 6 6 6 1.4-1.4z"/></svg>
+        </button>
+        <button class="steer-arrow-btn" id="btn-steer-right" type="button" aria-label="Steer right">
+          <svg viewBox="0 0 24 24"><path d="M8.6 16.6L13.2 12 8.6 7.4 10 6l6 6-6 6-1.4-1.4z"/></svg>
+        </button>
+      </div>`);
+
     const walkPad = makeEl(`<div id="walk-pad" aria-label="Move stick"><div id="walk-knob"></div></div>`);
 
     // 3. Build Realistic Driving Pedals (Reverse, Brake, RACE) — shown only when driving
@@ -156,47 +167,20 @@
         </button>
       </div>`);
 
-    // 5. Build Left Sleek Glass Utility Switch Rack
-    const switchRack = makeEl(`
-      <div id="switch-rack">
-        <div class="switch-row">
-          <button class="cockpit-chip" id="sw-job" type="button" aria-label="Job">
-            <svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 16.5 6.5 19.5l1-6.2L3 8.9 9 8z"/></svg>
-            <span>JOB</span>
-          </button>
-          <button class="cockpit-chip" id="sw-view" type="button" aria-label="Camera view">
-            <svg viewBox="0 0 24 24"><path d="M12 5c-7 0-11 7-11 7s4 7 11 7 11-7 11-7-4-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>
-            <span>CAM</span>
-          </button>
-        </div>
-        <div class="switch-row">
-          <button class="cockpit-chip active" id="sw-song" type="button" aria-label="Toggle music">
-            <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
-            <span id="sw-song-lbl">ON</span>
-          </button>
-          <button class="cockpit-chip active" id="sw-voice" type="button" aria-label="Toggle voice">
-            <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-            <span id="sw-voice-lbl">ON</span>
-          </button>
-        </div>
-        <div class="switch-row">
-          <button class="cockpit-chip" id="sw-spray" type="button" aria-label="Respray">
-            <svg viewBox="0 0 24 24"><path d="M18 4V3a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6h1v4H9v11a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-9h8V4h-3z"/></svg>
-            <span>PAINT</span>
-          </button>
-          <button class="cockpit-chip" id="sw-qual" type="button" aria-label="Graphics quality">
-            <svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.5 7.5 0 0 0 0-1.88l2.03-1.58-1.92-3.32-2.39.96a7.2 7.2 0 0 0-1.62-.94L14.88 3h-3.84l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58 1.92 3.32 2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54h3.84l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96 1.92-3.32-2.03-1.58zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
-            <span id="sw-qual-lbl">LOW</span>
-          </button>
-        </div>
-      </div>`);
+    // 5. Single Sleek Settings Trigger Button (replaces multi-row switch rack to keep screen super clean!)
+    const settingsBtn = makeEl(`
+      <button id="btn-settings" type="button" aria-label="Open settings">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.5 7.5 0 0 0 0-1.88l2.03-1.58-1.92-3.32-2.39.96a7.2 7.2 0 0 0-1.62-.94L14.88 3h-3.84l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96-1.92 3.32 2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58 1.92 3.32 2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54h3.84l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96 1.92-3.32-2.03-1.58zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+        <span>SETTINGS</span>
+      </button>`);
 
     p.appendChild(wheelPad);
+    p.appendChild(steerArrows);
     p.appendChild(walkPad);
     p.appendChild(pedalDeck);
     p.appendChild(driveActions);
     p.appendChild(walkConsole);
-    p.appendChild(switchRack);
+    p.appendChild(settingsBtn);
 
     // ----- Steering Wheel Touch Logic -----
     const wheelRing = document.getElementById('wheel-ring');
@@ -321,6 +305,84 @@
     bindPedal('pedal-brake', ' ');
     bindPedal('pedal-rev', 'arrowdown');
     bindPedal('btn-run-ui', 'arrowup');
+    bindPedal('btn-steer-left', 'arrowleft');
+    bindPedal('btn-steer-right', 'arrowright');
+
+    // Steering preference (Arrows by default — switchable to Steering Wheel inside Settings!)
+    const STEER_KEY = 'pasca-steer-mode';
+    let steerMode = 'arrows';
+    try {
+      const saved = localStorage.getItem(STEER_KEY);
+      if (saved === 'wheel' || saved === 'arrows') steerMode = saved;
+    } catch (e) {}
+    window._steerMode = steerMode;
+
+    // ----- Settings Modal (holds ALL options cleanly in one place!) -----
+    const settingsModal = makeEl(`
+      <div id="settings-modal" role="dialog" aria-modal="true" aria-label="Game Settings">
+        <div id="settings-card">
+          <h3>⚙ SETTINGS</h3>
+
+          <div class="set-row">
+            <span class="set-lbl">Steering Control</span>
+            <div class="seg-group">
+              <button type="button" class="seg-btn" id="opt-steer-arrows">◀ Arrows ▶</button>
+              <button type="button" class="seg-btn" id="opt-steer-wheel">Wheel</button>
+            </div>
+          </div>
+
+          <div class="set-grid">
+            <button class="set-tile" id="set-job" type="button">
+              <span class="st-title">MISSION / JOB</span>
+              <span class="st-sub" id="set-job-sub">Switch mode</span>
+            </button>
+            <button class="set-tile" id="set-view" type="button">
+              <span class="st-title">CAMERA VIEW</span>
+              <span class="st-sub" id="set-view-sub">Follow / Map</span>
+            </button>
+            <button class="set-tile active" id="set-song" type="button">
+              <span class="st-title">MUSIC</span>
+              <span class="st-sub" id="set-song-sub">ON</span>
+            </button>
+            <button class="set-tile active" id="set-voice" type="button">
+              <span class="st-title">VOICE</span>
+              <span class="st-sub" id="set-voice-sub">ON</span>
+            </button>
+            <button class="set-tile" id="set-spray" type="button">
+              <span class="st-title">RESPRAY</span>
+              <span class="st-sub">₹200 · Clear ★</span>
+            </button>
+            <button class="set-tile" id="set-qual" type="button">
+              <span class="st-title">GRAPHICS</span>
+              <span class="st-sub" id="set-qual-sub">HIGH</span>
+            </button>
+          </div>
+
+          <div id="set-actions">
+            <button id="set-credits" type="button">Credits &amp; License</button>
+            <button id="set-close" type="button">Done</button>
+          </div>
+        </div>
+      </div>`);
+
+    const rootWrap = document.getElementById('w') || document.body;
+    rootWrap.appendChild(settingsModal);
+
+    function syncSteerSeg() {
+      const a = document.getElementById('opt-steer-arrows');
+      const w = document.getElementById('opt-steer-wheel');
+      if (a) a.classList.toggle('active', window._steerMode === 'arrows');
+      if (w) w.classList.toggle('active', window._steerMode === 'wheel');
+    }
+    syncSteerSeg();
+
+    function setSteerMode(mode) {
+      window._steerMode = mode === 'wheel' ? 'wheel' : 'arrows';
+      window.WHEEL_STEER = null;
+      try { localStorage.setItem(STEER_KEY, window._steerMode); } catch (e) {}
+      syncSteerSeg();
+      prev.steerKey = '';
+    }
 
     // ----- Action Buttons -----
     function bindTap(id, handler) {
@@ -341,12 +403,27 @@
     bindTap('btn-horn-ui', () => {
       if (window.PascaAudio) PascaAudio.horn(typeof ride !== 'undefined' && ride && !!ride.isBike);
     });
-    bindTap('sw-job', () => { if (typeof key === 'function') key('j'); });
-    bindTap('sw-view', () => { if (typeof key === 'function') key('v'); });
-    bindTap('sw-spray', () => { if (typeof key === 'function') key('r'); });
-    bindTap('sw-song', () => { if (typeof key === 'function') key('u'); });
-    bindTap('sw-voice', () => { if (typeof key === 'function') key('m'); });
-    bindTap('sw-qual', () => { if (typeof key === 'function') key('q'); });
+
+    settingsBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (typeof sound === 'function') sound();
+      syncSteerSeg();
+      settingsModal.classList.add('open');
+    });
+    document.getElementById('set-close').addEventListener('click', () => {
+      settingsModal.classList.remove('open');
+    });
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove('open');
+    });
+    document.getElementById('opt-steer-arrows').addEventListener('click', () => setSteerMode('arrows'));
+    document.getElementById('opt-steer-wheel').addEventListener('click', () => setSteerMode('wheel'));
+    document.getElementById('set-job').addEventListener('click', () => { if (typeof key === 'function') key('j'); settingsModal.classList.remove('open'); });
+    document.getElementById('set-view').addEventListener('click', () => { if (typeof key === 'function') key('v'); });
+    document.getElementById('set-spray').addEventListener('click', () => { if (typeof key === 'function') key('r'); settingsModal.classList.remove('open'); });
+    document.getElementById('set-song').addEventListener('click', () => { if (typeof key === 'function') key('u'); });
+    document.getElementById('set-voice').addEventListener('click', () => { if (typeof key === 'function') key('m'); });
+    document.getElementById('set-qual').addEventListener('click', () => { if (typeof key === 'function') key('q'); });
 
     // 6. Build sleek Licenses & Credits button + full Attribution Modal
     const licBtn = makeEl(`<button id="lic-btn" type="button" aria-label="Licenses and credits">© 2026 Rahul G N</button>`);
@@ -427,18 +504,27 @@
       location.reload();
     });
 
-    // Keyboard visual sync for pedals
+    document.getElementById('set-credits').addEventListener('click', () => {
+      settingsModal.classList.remove('open');
+      licModal.classList.add('open');
+    });
+
+    // Keyboard visual sync for pedals & steering arrows
     addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') document.getElementById('pedal-gas')?.classList.add('pressed');
       if (k === ' ') document.getElementById('pedal-brake')?.classList.add('pressed');
       if (k === 'arrowdown' || k === 's') document.getElementById('pedal-rev')?.classList.add('pressed');
+      if (k === 'arrowleft' || k === 'a') document.getElementById('btn-steer-left')?.classList.add('pressed');
+      if (k === 'arrowright' || k === 'd') document.getElementById('btn-steer-right')?.classList.add('pressed');
     });
     addEventListener('keyup', (e) => {
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') document.getElementById('pedal-gas')?.classList.remove('pressed');
       if (k === ' ') document.getElementById('pedal-brake')?.classList.remove('pressed');
       if (k === 'arrowdown' || k === 's') document.getElementById('pedal-rev')?.classList.remove('pressed');
+      if (k === 'arrowleft' || k === 'a') document.getElementById('btn-steer-left')?.classList.remove('pressed');
+      if (k === 'arrowright' || k === 'd') document.getElementById('btn-steer-right')?.classList.remove('pressed');
     });
   }
 
@@ -446,6 +532,7 @@
   const cache = {};
   const prev = {
     driving: null,
+    steerKey: '',
     enterVis: null,
     enterTxt: '',
     songKey: '',
@@ -466,17 +553,18 @@
     if (cache.ready) return cache;
     cache.wheelPad = document.getElementById('wheel-pad');
     if (!cache.wheelPad) return null;
+    cache.steerArrows = document.getElementById('steer-arrows');
     cache.walkPad = document.getElementById('walk-pad');
     cache.pedalDeck = document.getElementById('pedal-deck');
     cache.driveActions = document.getElementById('drive-actions');
     cache.walkConsole = document.getElementById('walk-console');
     cache.enterBtn = document.getElementById('btn-enter-ui');
     cache.enterLbl = document.getElementById('enter-lbl');
-    cache.swSong = document.getElementById('sw-song');
-    cache.swSongLbl = document.getElementById('sw-song-lbl');
-    cache.swVoice = document.getElementById('sw-voice');
-    cache.swVoiceLbl = document.getElementById('sw-voice-lbl');
-    cache.swQualLbl = document.getElementById('sw-qual-lbl');
+    cache.setSong = document.getElementById('set-song');
+    cache.setSongSub = document.getElementById('set-song-sub');
+    cache.setVoice = document.getElementById('set-voice');
+    cache.setVoiceSub = document.getElementById('set-voice-sub');
+    cache.setQualSub = document.getElementById('set-qual-sub');
     cache.sp = document.getElementById('speedo');
     cache.valEl = document.getElementById('sp-val');
     cache.kindEl = document.getElementById('sp-kind');
@@ -500,10 +588,15 @@
     }
 
     const driving = !!rideObj;
+    const steerKey = driving ? (window._steerMode || 'arrows') : 'walk';
+    if (prev.steerKey !== steerKey) {
+      prev.steerKey = steerKey;
+      c.wheelPad.style.display = (driving && steerKey === 'wheel') ? 'flex' : 'none';
+      if (c.steerArrows) c.steerArrows.style.display = (driving && steerKey === 'arrows') ? 'flex' : 'none';
+      c.walkPad.style.display = driving ? 'none' : 'flex';
+    }
     if (prev.driving !== driving) {
       prev.driving = driving;
-      c.wheelPad.style.display = driving ? 'flex' : 'none';
-      c.walkPad.style.display = driving ? 'none' : 'flex';
       c.pedalDeck.style.display = driving ? 'flex' : 'none';
       c.driveActions.style.display = driving ? 'flex' : 'none';
       c.walkConsole.style.display = driving ? 'none' : 'flex';
@@ -522,23 +615,23 @@
       if (prev.enterTxt !== et) { prev.enterTxt = et; c.enterLbl.textContent = et; }
     }
 
-    // Utility toggle labels & glow states
+    // Settings modal toggle states
     const songKey = isMusicOn ? '1' : '0';
     if (prev.songKey !== songKey) {
       prev.songKey = songKey;
-      c.swSong.className = 'cockpit-chip' + (isMusicOn ? ' active' : '');
-      c.swSongLbl.textContent = isMusicOn ? 'ON' : 'OFF';
+      if (c.setSong) c.setSong.className = 'set-tile' + (isMusicOn ? ' active' : '');
+      if (c.setSongSub) c.setSongSub.textContent = isMusicOn ? 'ON' : 'OFF';
     }
     const voiceKey = isVoiceOn ? '1' : '0';
     if (prev.voiceKey !== voiceKey) {
       prev.voiceKey = voiceKey;
-      c.swVoice.className = 'cockpit-chip' + (isVoiceOn ? ' active' : '');
-      c.swVoiceLbl.textContent = isVoiceOn ? 'ON' : 'OFF';
+      if (c.setVoice) c.setVoice.className = 'set-tile' + (isVoiceOn ? ' active' : '');
+      if (c.setVoiceSub) c.setVoiceSub.textContent = isVoiceOn ? 'ON' : 'OFF';
     }
     const qualTxt = isHighQ ? 'HIGH' : 'LOW';
     if (prev.qualTxt !== qualTxt) {
       prev.qualTxt = qualTxt;
-      c.swQualLbl.textContent = qualTxt;
+      if (c.setQualSub) c.setQualSub.textContent = qualTxt;
     }
 
     if (!driving || !c.sp) return;
