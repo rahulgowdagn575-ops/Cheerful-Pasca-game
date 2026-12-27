@@ -3,7 +3,7 @@
 ![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-red.svg)
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84.svg)
 
-An offline 3D open-city driving and exploration game for Android built with Kotlin, Jetpack Compose, and Three.js.
+An offline 3D open-world action city game for Android built with Kotlin, Jetpack Compose, and Three.js — race cars & bikes, fight enemies, complete missions, and explore freely.
 
 ## Features
 - Open-world 3D city with driving (1970 Buick GSX, 2025 Toyota Fortuner, 2022 Suzuki Swift, Nagoya City Bus, and sports bike) and on-foot combat modes

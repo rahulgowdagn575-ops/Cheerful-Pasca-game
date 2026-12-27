@@ -142,31 +142,35 @@ window.buildSportBike = function (T, col) {
   add(new T.BoxGeometry(4.2, 0.45, 1.6), dark, -14.8, 14.8, 0, 0, 0, 0.72);
   add(new T.BoxGeometry(0.4, 2.1, 2.6), new T.MeshBasicMaterial({ color: '#f4f6f8' }), -16.2, 13.4, 0, 0, 0, 0.45);
 
-  // Seated sportbike rider (shown only when player rides this bike)
+  // Seated sportbike rider (shown on player rides and all running/AI traffic bikes)
   const rider = new T.Group();
   const jacketMat = new T.MeshStandardMaterial({ color: '#1b263b', roughness: 0.55, metalness: 0.15 });
   const accentMat = paint;
   const visorMat = new T.MeshStandardMaterial({ color: '#090f18', roughness: 0.05, metalness: 0.95 });
   const pantMat = new T.MeshStandardMaterial({ color: '#1d2430', roughness: 0.8 });
-  // Torso tucked forward
-  add(new T.BoxGeometry(6.8, 4.4, 5.2), jacketMat, -1.2, 19.6, 0, 0, 0, -0.58, rider);
-  add(new T.BoxGeometry(6.4, 1.2, 5.4), accentMat, -1.0, 20.6, 0, 0, 0, -0.58, rider);
-  // Racing helmet with dark visor
+  const skinMat = new T.MeshStandardMaterial({ color: '#c98e6a', roughness: 0.72 });
+  // Torso tucked forward with bold racing stripe & shoulders
+  add(new T.BoxGeometry(7.2, 4.6, 5.8), jacketMat, -1.2, 19.8, 0, 0, 0, -0.56, rider);
+  add(new T.BoxGeometry(6.8, 1.3, 6.0), accentMat, -1.0, 20.9, 0, 0, 0, -0.56, rider);
+  // Neck & racing helmet with center aero stripe and dark visor
+  add(new T.CylinderGeometry(1.1, 1.25, 1.8, 8), skinMat, 1.9, 21.6, 0, 0, 0, -0.25, rider);
   const helmMat = new T.MeshStandardMaterial({
     color: col === '#f5f7fa' ? '#14213d' : col,
-    roughness: 0.2,
-    metalness: 0.6,
+    roughness: 0.18,
+    metalness: 0.62,
   });
-  const helm = add(new T.SphereGeometry(2.55, 14, 12), helmMat, 2.7, 23.0, 0, 0, 0, 0, rider);
-  helm.scale.set(1.18, 1.0, 0.96);
-  add(new T.BoxGeometry(1.8, 1.35, 3.6), visorMat, 4.6, 23.0, 0, 0, 0, -0.22, rider);
-  // Arms reaching forward to handlebars
-  for (const s of [-2.9, 2.9]) {
-    add(new T.BoxGeometry(6.4, 1.45, 1.45), jacketMat, 3.9, 19.1, s * 1.15, 0, s > 0 ? 0.35 : -0.35, -0.36, rider);
+  const helm = add(new T.SphereGeometry(2.75, 14, 12), helmMat, 2.7, 23.4, 0, 0, 0, 0, rider);
+  helm.scale.set(1.2, 1.04, 0.98);
+  add(new T.BoxGeometry(4.4, 0.55, 0.75), new T.MeshBasicMaterial({ color: '#ffffff' }), 2.3, 25.9, 0, 0, 0, -0.1, rider);
+  add(new T.BoxGeometry(1.9, 1.4, 3.8), visorMat, 4.7, 23.3, 0, 0, 0, -0.22, rider);
+  // Arms reaching forward to handlebars + gloves
+  for (const s of [-3.0, 3.0]) {
+    add(new T.BoxGeometry(6.6, 1.6, 1.55), jacketMat, 3.9, 19.2, s * 1.15, 0, s > 0 ? 0.35 : -0.35, -0.36, rider);
+    add(new T.BoxGeometry(1.5, 1.2, 1.4), accentMat, 7.1, 17.6, s * 1.58, 0, 0, 0, rider);
     // Legs hugging tank & rearsets
-    add(new T.BoxGeometry(5.6, 1.8, 1.7), pantMat, -1.6, 14.3, s * 1.02, 0, 0, -0.45, rider);
-    add(new T.BoxGeometry(1.6, 5.4, 1.5), pantMat, -4.3, 11.1, s * 1.05, 0, 0, 0.32, rider);
-    add(new T.BoxGeometry(2.8, 1.2, 1.5), dark, -4.9, 8.6, s * 1.08, 0, 0, 0, rider);
+    add(new T.BoxGeometry(5.8, 1.9, 1.8), pantMat, -1.6, 14.3, s * 1.02, 0, 0, -0.45, rider);
+    add(new T.BoxGeometry(1.7, 5.5, 1.6), pantMat, -4.3, 11.1, s * 1.05, 0, 0, 0.32, rider);
+    add(new T.BoxGeometry(2.9, 1.3, 1.6), dark, -4.9, 8.6, s * 1.08, 0, 0, 0, rider);
   }
   rider.visible = false;
   g.add(rider);

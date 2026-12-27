@@ -62,7 +62,7 @@ jobs:
           elif [ -n "$INPUT_TAG" ]; then
             TAG="$INPUT_TAG"
           else
-            TAG="v1.0.${{ github.run_number }}"
+            TAG="v1.1.${{ github.run_number }}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "signed_release=${HAS_RELEASE_KEY}" >> "$GITHUB_OUTPUT"

@@ -210,8 +210,12 @@ fun GameScreen() {
                         mediaPlaybackRequiresUserGesture = false
                         allowFileAccess = false
                         allowContentAccess = false
-                        useWideViewPort = true
-                        loadWithOverviewMode = true
+                        useWideViewPort = false
+                        loadWithOverviewMode = false
+                        setSupportZoom(false)
+                        builtInZoomControls = false
+                        displayZoomControls = false
+                        textZoom = 100
                         cacheMode = WebSettings.LOAD_DEFAULT
                         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                     }
@@ -353,9 +357,9 @@ fun GameScreen() {
 private fun GameLoadingOverlay() {
     val pulse by rememberInfiniteTransition(label = "logo_pulse").animateFloat(
         initialValue = 0.96f,
-        targetValue = 1.04f,
+        targetValue = 1.05f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = LinearEasing),
+            animation = tween(durationMillis = 820, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "scale",
@@ -365,10 +369,11 @@ private fun GameLoadingOverlay() {
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(
+                Brush.linearGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        MaterialTheme.colorScheme.background,
+                        androidx.compose.ui.graphics.Color(0xFF040F25),
+                        androidx.compose.ui.graphics.Color(0xFF0D1D3A),
+                        androidx.compose.ui.graphics.Color(0xFF1A0D24),
                     ),
                 ),
             ),
@@ -376,59 +381,62 @@ private fun GameLoadingOverlay() {
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 320.dp)
-                .padding(24.dp),
+                .widthIn(max = 360.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(96.dp)
+                    .size(132.dp)
                     .graphicsLayer {
                         scaleX = pulse
                         scaleY = pulse
                     }
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surface),
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(androidx.compose.ui.graphics.Color(0xFF040F25)),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    painter = painterResource(id = R.drawable.sporty_logo),
                     contentDescription = stringResource(R.string.app_name),
-                    modifier = Modifier.size(96.dp),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.loading_title),
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(R.string.loading_title).uppercase(),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 2.sp,
+                color = androidx.compose.ui.graphics.Color(0xFFFFB703),
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.loading_subtitle),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.6.sp,
+                color = androidx.compose.ui.graphics.Color(0xFFBAE6FD),
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
             CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                color = androidx.compose.ui.graphics.Color(0xFFFF2A3C),
+                trackColor = androidx.compose.ui.graphics.Color(0x33FFFFFF),
                 strokeWidth = 4.dp,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(34.dp),
             )
         }
         Text(
             text = stringResource(R.string.copyright_notice),
             fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            color = androidx.compose.ui.graphics.Color(0x99CBD5E1),
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp),
+                .padding(bottom = 16.dp),
         )
     }
 }

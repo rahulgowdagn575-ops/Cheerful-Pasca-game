@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Cheerful Pasca</string>
     <string name="loading_title">Cheerful Pasca</string>
-    <string name="loading_subtitle">Loading city, cars &amp; roads…</string>
+    <string name="loading_subtitle">Open-world action city · Race, fight &amp; explore</string>
     <string name="error_title">Could not start 3D city</string>
     <string name="error_message">WebGL or local game assets failed to initialize. Tap Retry to reload.</string>
     <string name="action_retry">Retry</string>

@@ -32,32 +32,45 @@
   let shiftCutTimer = 0;
   let lastRideKind = null;
 
-  // Upbeat sunlit synth-pop/funk driving groove at 112 BPM (16th-note step = ~134ms)
-  const STEP_MS = 60000 / 112 / 4;
-  // Chord progression: Fmaj7 - Dm7 - Bbmaj7 - C7 (in Hz)
-  const BASS = [
-    87.31, 0, 87.31, 0, 110.0, 0, 87.31, 130.81,
-    73.42, 0, 73.42, 0, 110.0, 0, 87.31, 73.42,
-    116.54, 0, 116.54, 0, 146.83, 0, 116.54, 130.81,
-    130.81, 0, 130.81, 0, 164.81, 0, 146.83, 130.81,
-  ];
+  // High-energy Action-City Synthwave soundtrack at 124 BPM (16th-note step = ~121ms)
+  const STEP_MS = 60000 / 124 / 4;
+  // Iconic minor action progression: Am - F - C - G (bass in Hz)
+  const BASS_ROOT = [110.0, 87.31, 130.81, 98.0];
+  // 16th-note driving octave bass pattern (0=rest, 1=root, 2=octave, 3=fifth)
+  const BASS_PAT = [1, 0, 1, 2, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 1, 0];
   const CHORDS = [
+    [220.0, 261.63, 329.63, 392.0], // Am7
     [174.61, 220.0, 261.63, 329.63], // Fmaj7
-    [146.83, 174.61, 220.0, 261.63], // Dm7
-    [116.54, 174.61, 220.0, 293.66], // Bbmaj7
-    [130.81, 196.0, 233.08, 293.66], // C9
+    [130.81, 196.0, 261.63, 329.63], // Cadd9
+    [196.0, 246.94, 293.66, 392.0], // G6
   ];
-  // 8-bar feel catchy sunlit melody
+  const ARP = [
+    [440.0, 523.25, 659.25, 880.0],
+    [349.23, 440.0, 523.25, 698.46],
+    [523.25, 659.25, 783.99, 1046.5],
+    [392.0, 493.88, 587.33, 783.99],
+  ];
+  // 8-bar soaring anthem lead (128 16th steps? We trigger on 8th-note steps -> 64 steps!)
   const LEAD = [
-    523.25, 0, 587.33, 659.25, 0, 523.25, 0, 440.0,
-    523.25, 0, 0, 440.0, 392.0, 0, 440.0, 0,
-    587.33, 0, 698.46, 0, 659.25, 0, 587.33, 523.25,
-    587.33, 0, 523.25, 0, 392.0, 0, 0, 0,
-    698.46, 0, 659.25, 0, 587.33, 0, 523.25, 0,
-    440.0, 0, 523.25, 587.33, 0, 440.0, 0, 0,
-    587.33, 0, 523.25, 0, 440.0, 0, 392.0, 440.0,
-    523.25, 0, 0, 0, 392.0, 0, 0, 0,
+    // Bar 1 (Am)
+    659.25, 0, 659.25, 783.99, 880.0, 0, 659.25, 0,
+    // Bar 2 (F)
+    523.25, 0, 659.25, 698.46, 0, 659.25, 523.25, 0,
+    // Bar 3 (C)
+    783.99, 0, 659.25, 0, 523.25, 587.33, 659.25, 0,
+    // Bar 4 (G)
+    587.33, 0, 493.88, 0, 392.0, 0, 493.88, 587.33,
+    // Bar 5 (Am - lift higher!)
+    880.0, 0, 783.99, 659.25, 783.99, 0, 880.0, 0,
+    // Bar 6 (F)
+    1046.5, 0, 880.0, 0, 698.46, 0, 880.0, 783.99,
+    // Bar 7 (C)
+    659.25, 0, 783.99, 0, 1046.5, 0, 880.0, 783.99,
+    // Bar 8 (G turnaround)
+    783.99, 0, 587.33, 0, 493.88, 587.33, 659.25, 0,
   ];
+  let musicDelayIn = null;
+  let musicActiveIntensity = 0;
 
   function createNoiseBuffer(audioCtx) {
     const len = audioCtx.sampleRate * 1.5;
@@ -80,13 +93,34 @@
       ctx = new AC();
       noiseBuf = createNoiseBuffer(ctx);
 
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 3.5;
+      comp.attack.value = 0.006;
+      comp.release.value = 0.14;
+
       masterGain = ctx.createGain();
-      masterGain.gain.value = 0.85;
-      masterGain.connect(ctx.destination);
+      masterGain.gain.value = 0.9;
+      masterGain.connect(comp).connect(ctx.destination);
 
       musicGain = ctx.createGain();
-      musicGain.gain.value = musicOn ? 0.16 : 0;
+      musicGain.gain.value = musicOn ? 0.25 : 0;
       musicGain.connect(masterGain);
+
+      // Subtle dotted-8th feedback delay bus for lush studio synth depth
+      musicDelayIn = ctx.createGain();
+      musicDelayIn.gain.value = 0.36;
+      const dly = ctx.createDelay(1.0);
+      dly.delayTime.value = (STEP_MS * 3) / 1000;
+      const dlyFilter = ctx.createBiquadFilter();
+      dlyFilter.type = 'lowpass';
+      dlyFilter.frequency.value = 2600;
+      const dlyFb = ctx.createGain();
+      dlyFb.gain.value = 0.34;
+      musicDelayIn.connect(dly).connect(dlyFilter);
+      dlyFilter.connect(dlyFb).connect(dly);
+      dlyFilter.connect(musicGain);
 
       engineBus = ctx.createGain();
       engineBus.gain.value = 0;
@@ -183,110 +217,190 @@
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = 'sine';
-    o.frequency.setValueAtTime(145, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
-    g.gain.setValueAtTime(0.65, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.frequency.setValueAtTime(165, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.1);
+    g.gain.setValueAtTime(0.82, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
     o.connect(g).connect(musicGain);
     o.start(t);
-    o.stop(t + 0.24);
+    o.stop(t + 0.26);
+    // Punchy beater click
+    const ck = ctx.createOscillator();
+    const cg = ctx.createGain();
+    ck.type = 'triangle';
+    ck.frequency.setValueAtTime(420, t);
+    ck.frequency.exponentialRampToValueAtTime(90, t + 0.025);
+    cg.gain.setValueAtTime(0.28, t);
+    cg.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+    ck.connect(cg).connect(musicGain);
+    ck.start(t);
+    ck.stop(t + 0.035);
   }
 
   function snare(t) {
     const src = ctx.createBufferSource();
     src.buffer = noiseBuf;
     const f = ctx.createBiquadFilter();
-    f.type = 'highpass';
-    f.frequency.value = 1100;
+    f.type = 'bandpass';
+    f.frequency.value = 1850;
+    f.Q.value = 0.85;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.28, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    g.gain.setValueAtTime(0.42, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
     src.connect(f).connect(g).connect(musicGain);
     src.start(t);
-    src.stop(t + 0.12);
+    src.stop(t + 0.16);
+    // Body thump
+    const b = ctx.createOscillator();
+    const bg = ctx.createGain();
+    b.type = 'triangle';
+    b.frequency.setValueAtTime(210, t);
+    b.frequency.exponentialRampToValueAtTime(110, t + 0.08);
+    bg.gain.setValueAtTime(0.24, t);
+    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    b.connect(bg).connect(musicGain);
+    b.start(t);
+    b.stop(t + 0.1);
   }
 
-  function hat(t, open) {
+  function hat(t, open, accent) {
     const src = ctx.createBufferSource();
     src.buffer = noiseBuf;
     const f = ctx.createBiquadFilter();
     f.type = 'highpass';
-    f.frequency.value = 6500;
+    f.frequency.value = open ? 6800 : 8200;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(open ? 0.14 : 0.08, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.14 : 0.045));
+    const amp = open ? 0.17 : accent ? 0.11 : 0.055;
+    g.gain.setValueAtTime(amp, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.16 : 0.04));
     src.connect(f).connect(g).connect(musicGain);
     src.start(t);
-    src.stop(t + (open ? 0.16 : 0.06));
+    src.stop(t + (open ? 0.18 : 0.05));
   }
 
-  function bassNote(t, freq) {
-    const o = ctx.createOscillator();
+  function bassNote(t, freq, octBoost) {
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const sub = ctx.createOscillator();
     const f = ctx.createBiquadFilter();
     const g = ctx.createGain();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(freq, t);
+    o1.type = 'sawtooth';
+    o2.type = 'sawtooth';
+    sub.type = 'sine';
+    o1.frequency.setValueAtTime(freq, t);
+    o2.frequency.setValueAtTime(freq * 1.004, t);
+    sub.frequency.setValueAtTime(freq * 0.5, t);
     f.type = 'lowpass';
-    f.frequency.setValueAtTime(620, t);
-    f.frequency.exponentialRampToValueAtTime(220, t + 0.18);
-    g.gain.setValueAtTime(0.32, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    o.connect(f).connect(g).connect(musicGain);
-    o.start(t);
-    o.stop(t + 0.24);
+    f.Q.value = 3.2;
+    f.frequency.setValueAtTime(octBoost ? 980 : 680, t);
+    f.frequency.exponentialRampToValueAtTime(160, t + 0.14);
+    g.gain.setValueAtTime(0.28, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    o1.connect(f);
+    o2.connect(f);
+    sub.connect(f);
+    f.connect(g).connect(musicGain);
+    o1.start(t); o2.start(t); sub.start(t);
+    o1.stop(t + 0.18); o2.stop(t + 0.18); sub.stop(t + 0.18);
   }
 
-  function chordStab(t, notes) {
-    notes.forEach((freq) => {
+  function padChord(t, notes) {
+    notes.forEach((freq, i) => {
       const o = ctx.createOscillator();
+      const f = ctx.createBiquadFilter();
       const g = ctx.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.075, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-      o.connect(g).connect(musicGain);
+      o.type = i % 2 === 0 ? 'sawtooth' : 'triangle';
+      o.frequency.setValueAtTime(freq * (i % 2 === 0 ? 0.998 : 1.002), t);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(1350, t);
+      f.frequency.exponentialRampToValueAtTime(520, t + 1.55);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.75);
+      o.connect(f).connect(g).connect(musicGain);
       o.start(t);
-      o.stop(t + 0.38);
+      o.stop(t + 1.8);
     });
   }
 
-  function leadNote(t, freq) {
+  function arpNote(t, freq) {
     const o = ctx.createOscillator();
+    const f = ctx.createBiquadFilter();
     const g = ctx.createGain();
-    o.type = 'sine';
+    o.type = 'square';
     o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.16, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    o.connect(g).connect(musicGain);
+    f.type = 'lowpass';
+    f.frequency.value = 2400;
+    g.gain.setValueAtTime(0.055, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+    o.connect(f).connect(g);
+    g.connect(musicGain);
+    if (musicDelayIn) g.connect(musicDelayIn);
     o.start(t);
-    o.stop(t + 0.24);
+    o.stop(t + 0.11);
+  }
+
+  function leadNote(t, freq) {
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const f = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    o1.type = 'sawtooth';
+    o2.type = 'triangle';
+    o1.frequency.setValueAtTime(freq, t);
+    o2.frequency.setValueAtTime(freq * 1.006, t);
+    f.type = 'lowpass';
+    f.Q.value = 1.8;
+    f.frequency.setValueAtTime(3200, t);
+    f.frequency.exponentialRampToValueAtTime(1100, t + 0.24);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.115, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o1.connect(f);
+    o2.connect(f);
+    f.connect(g);
+    g.connect(musicGain);
+    if (musicDelayIn) g.connect(musicDelayIn);
+    o1.start(t); o2.start(t);
+    o1.stop(t + 0.3); o2.stop(t + 0.3);
   }
 
   function musicTick() {
     if (!ctx || !musicOn || ctx.state !== 'running') return;
-    const t = ctx.currentTime + 0.02;
+    const t = ctx.currentTime + 0.025;
     const s16 = stepIdx % 16;
-    const s32 = stepIdx % 32;
-    const s64 = stepIdx % 64;
+    const bar = (stepIdx >> 4) % 4;
+    const bar8 = (stepIdx >> 4) % 8;
 
-    // Drums
+    // 4-on-the-floor action kick + snare clap on 2 & 4 + energetic hats
     if (s16 === 0 || s16 === 4 || s16 === 8 || s16 === 12) kick(t);
     if (s16 === 4 || s16 === 12) snare(t);
-    if (s16 % 2 === 0) hat(t, s16 === 14);
+    if (s16 === 2 || s16 === 6 || s16 === 10 || s16 === 14) hat(t, true, true);
+    else if (s16 % 2 === 1 && (musicActiveIntensity > 0.2 || bar8 >= 2)) hat(t, false, false);
 
-    // Bassline (plays every step that has a freq)
-    const bFreq = BASS[s32];
-    if (bFreq > 0) bassNote(t, bFreq);
-
-    // Warm chord stab on beat 1 & offbeat 10
-    if (s16 === 0 || s16 === 10) {
-      chordStab(t, CHORDS[(stepIdx >> 4) % 4]);
+    // Driving resonant synth bass
+    const pat = BASS_PAT[s16];
+    if (pat > 0) {
+      const root = BASS_ROOT[bar];
+      const mult = pat === 2 ? 2.0 : pat === 3 ? 1.5 : 1.0;
+      bassNote(t, root * mult, pat === 2);
     }
 
-    // Sunny lead melody (cycles over 4 bars of 16 steps = 64 steps)
-    const lFreq = LEAD[s64];
-    if (lFreq > 0) leadNote(t, lFreq);
+    // Lush wide synth pad on start of every bar
+    if (s16 === 0) padChord(t, CHORDS[bar]);
+
+    // Shimmering 16th-note arpeggio (peaks on bars 3-4, 7-8, or whenever driving fast!)
+    if ((bar8 >= 2 && bar8 <= 3) || bar8 >= 6 || musicActiveIntensity > 0.35) {
+      const notes = ARP[bar];
+      arpNote(t, notes[s16 % 4]);
+    }
+
+    // Catchy soaring lead hook (8th-note steps across 8 bars = 64 eighth notes)
+    if (s16 % 2 === 0) {
+      const lIdx = ((bar8 * 8) + (s16 >> 1)) % LEAD.length;
+      const lFreq = LEAD[lIdx];
+      if (lFreq > 0) leadNote(t, lFreq);
+    }
 
     stepIdx++;
   }
@@ -318,7 +432,7 @@
     setMusic: function (on) {
       musicOn = !!on;
       if (musicGain && ctx) {
-        musicGain.gain.setTargetAtTime(musicOn ? 0.16 : 0, ctx.currentTime, 0.08);
+        musicGain.gain.setTargetAtTime(musicOn ? (musicActiveIntensity > 0.35 ? 0.18 : 0.25) : 0, ctx.currentTime, 0.08);
       }
       if (musicOn && !unlocked) ensure();
     },
@@ -396,6 +510,8 @@
         engineBus.gain.setTargetAtTime(0, now, 0.09);
         screechGain.gain.setTargetAtTime(0, now, 0.05);
         windGain.gain.setTargetAtTime(0, now, 0.08);
+        musicActiveIntensity = heat > 0 ? 0.65 : 0;
+        if (musicOn && musicGain) musicGain.gain.setTargetAtTime(0.25, now, 0.18);
         currentRpm = 0;
         currentGear = 0;
         lastRideKind = null;
@@ -551,6 +667,13 @@
       // Wind rush at higher speed (stronger on open sports bike!)
       const windLevel = speed > 90 ? Math.min(isBike ? 0.1 : 0.04, (speed - 90) / (isBike ? 2800 : 4500)) : 0;
       windGain.gain.setTargetAtTime(windLevel, now, 0.08);
+
+      // Dynamic music intensity & subtle ducking so engines roar cleanly through the soundtrack
+      musicActiveIntensity = Math.min(1, speedRatio + (heat > 0 ? 0.45 : 0));
+      if (musicOn && musicGain) {
+        const targetMusic = throttle ? 0.17 : speed > 40 ? 0.2 : 0.24;
+        musicGain.gain.setTargetAtTime(targetMusic, now, 0.18);
+      }
     },
   };
 })();
