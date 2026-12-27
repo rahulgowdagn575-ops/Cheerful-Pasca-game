@@ -230,7 +230,7 @@ function pave(){const X=(rnd(6)|0)*B+R,Y=(rnd(6)|0)*B+R,t=rnd(290),e=rnd(1)<.5?1
 const hidden=()=>{if(ride||road(me.x)||road(me.y))return false;const z=zoneAt(me.x,me.y);if(z)return z!='mall'&&lx(me.x)>30&&lx(me.x)<260&&lx(me.y)>30&&lx(me.y)<260;return !((me.x/B|0)==1&&(me.y/B|0)==1)&&((lx(me.x)>122&&lx(me.x)<168)||(lx(me.y)>122&&lx(me.y)<168))};
 let armed=false,hp=100,foes=[],reload=0,flash=0,hitAt=null;
 const clear=(a,b)=>{for(let i=1;i<20;i++)if(wall(a.x+(b.x-a.x)*i/20,a.y+(b.y-a.y)*i/20))return false;return true};
-function bang(){sound();const x=window.PascaAudio&&PascaAudio.getContext();if(!x)return;const len=x.sampleRate*.25|0,b=x.createBuffer(1,len,x.sampleRate),a=b.getChannelData(0);for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/len,5);const n=x.createBufferSource(),f=x.createBiquadFilter(),g=x.createGain();n.buffer=b;f.type='lowpass';f.frequency.value=2200;g.gain.value=.5;n.connect(f).connect(g).connect(x.destination);n.start()}
+function bang(){sound();if(window.PascaAudio&&PascaAudio.gunshot)PascaAudio.gunshot()}
 function fire(){if(!armed){say('Complete a task to gain a gun.');return}if(ride){say(ride.isBike?'Get off the bike to shoot.':'Get out of the car to shoot.');return}if(reload>0)return;reload=weaponNow().cd;bang();
 const f=foes.concat(thieves.filter(t=>t.loot>0),cops).filter(f=>dist(f,me)<weaponNow().r&&clear(me,f)).sort((a,b)=>dist(a,me)-dist(b,me))[0];
 hitAt=f?{x:f.x,y:f.y}:{x:me.x+Math.cos(me.a)*200,y:me.y+Math.sin(me.a)*200};flash=.08;if(window.PascaFX)PascaFX.burst(hitAt.x,16,hitAt.y,f?'#ff9f1c':'#ffe89a',f?18:10);if(!f)return;me.a=Math.atan2(f.y-me.y,f.x-me.x);
