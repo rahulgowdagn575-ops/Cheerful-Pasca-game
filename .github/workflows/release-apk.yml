@@ -1,0 +1,117 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag (e.g. v1.0.1). Leave blank to auto-number."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare environment file
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+          chmod +x gradlew
+
+      - name: Determine release tag and build mode
+        id: meta
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag_name }}
+          HAS_RELEASE_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v1.0.${{ github.run_number }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "signed_release=${HAS_RELEASE_KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore signing keystore
+        env:
+          SIGNED_RELEASE: ${{ steps.meta.outputs.signed_release }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ "$SIGNED_RELEASE" = "true" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/my-upload-key.jks"
+          elif [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n' < debug.keystore.base64 | base64 --decode > "${GITHUB_WORKSPACE}/debug.keystore"
+          else
+            keytool -genkeypair -v \
+              -keystore "${GITHUB_WORKSPACE}/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build APK
+        env:
+          SIGNED_RELEASE: ${{ steps.meta.outputs.signed_release }}
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if [ "$SIGNED_RELEASE" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon
+            SRC_APK="app/build/outputs/apk/release/app-release.apk"
+          else
+            ./gradlew assembleDebug --no-daemon
+            SRC_APK="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          OUT_APK="Cheerful-Pasca-${TAG}.apk"
+          cp "$SRC_APK" "$OUT_APK"
+          echo "apk_path=${OUT_APK}" >> "$GITHUB_ENV"
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cheerful-Pasca-${{ steps.meta.outputs.tag }}
+          path: ${{ env.apk_path }}
+
+      - name: Create GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Cheerful Pasca ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          make_latest: "true"
+          files: ${{ env.apk_path }}
+          body: |
+            Installable Android APK for **Cheerful Pasca**.
+
+            - Download `${{ env.apk_path }}` below to install on Android.
+            - Built automatically via GitHub Actions.
+            - © 2026 Rahul G N. All rights reserved.
