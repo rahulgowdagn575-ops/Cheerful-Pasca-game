@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Cheerful Pasca</string>
+    <string name="loading_title">Cheerful Pasca</string>
+    <string name="loading_subtitle">Loading city, cars &amp; roads…</string>
+    <string name="error_title">Could not start 3D city</string>
+    <string name="error_message">WebGL or local game assets failed to initialize. Tap Retry to reload.</string>
+    <string name="action_retry">Retry</string>
+    <string name="exit_dialog_title">Exit game?</string>
+    <string name="exit_dialog_message">Your progress is auto-saved.</string>
+    <string name="action_exit">Exit</string>
+    <string name="action_keep_playing">Keep playing</string>
+    <string name="action_open_credits_failed">No browser app found to open link.</string>
+    <string name="copyright_notice">© 2026 Rahul G N. All rights reserved.</string>
+</resources>

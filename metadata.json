@@ -1,0 +1,6 @@
+{
+  "name": "Cheerful Pasca",
+  "description": "3D open-city driving game where you walk, drive cars, complete timed deliveries, shop for upgrades, and evade the police.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,556 @@
+// Procedural Web Audio engine sounds (car, sports bike, bus/auto), tire screech, police siren, and looping background music
+(function () {
+  const MAX_CAR_V = 300;
+  const MAX_BIKE_V = 480;
+
+  let ctx = null;
+  let masterGain = null;
+  let musicGain = null;
+  let engineBus = null;
+  let sirenGain = null;
+  let sirenOsc = null;
+  let screechGain = null;
+  let windGain = null;
+
+  // Dual-oscillator car & bike voices
+  let engOsc1 = null;
+  let engOsc2 = null;
+  let engSub = null;
+  let engFilter = null;
+  let engGain = null;
+  let turboOsc = null;
+  let turboGain = null;
+
+  // State
+  let unlocked = false;
+  let musicOn = true;
+  let seqTimer = null;
+  let stepIdx = 0;
+  let currentRpm = 0.12;
+  let currentGear = 1;
+  let lastGear = 1;
+  let shiftCutTimer = 0;
+  let lastRideKind = null;
+
+  // Upbeat sunlit synth-pop/funk driving groove at 112 BPM (16th-note step = ~134ms)
+  const STEP_MS = 60000 / 112 / 4;
+  // Chord progression: Fmaj7 - Dm7 - Bbmaj7 - C7 (in Hz)
+  const BASS = [
+    87.31, 0, 87.31, 0, 110.0, 0, 87.31, 130.81,
+    73.42, 0, 73.42, 0, 110.0, 0, 87.31, 73.42,
+    116.54, 0, 116.54, 0, 146.83, 0, 116.54, 130.81,
+    130.81, 0, 130.81, 0, 164.81, 0, 146.83, 130.81,
+  ];
+  const CHORDS = [
+    [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    [146.83, 174.61, 220.0, 261.63], // Dm7
+    [116.54, 174.61, 220.0, 293.66], // Bbmaj7
+    [130.81, 196.0, 233.08, 293.66], // C9
+  ];
+  // 8-bar feel catchy sunlit melody
+  const LEAD = [
+    523.25, 0, 587.33, 659.25, 0, 523.25, 0, 440.0,
+    523.25, 0, 0, 440.0, 392.0, 0, 440.0, 0,
+    587.33, 0, 698.46, 0, 659.25, 0, 587.33, 523.25,
+    587.33, 0, 523.25, 0, 392.0, 0, 0, 0,
+    698.46, 0, 659.25, 0, 587.33, 0, 523.25, 0,
+    440.0, 0, 523.25, 587.33, 0, 440.0, 0, 0,
+    587.33, 0, 523.25, 0, 440.0, 0, 392.0, 440.0,
+    523.25, 0, 0, 0, 392.0, 0, 0, 0,
+  ];
+
+  function createNoiseBuffer(audioCtx) {
+    const len = audioCtx.sampleRate * 1.5;
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  let noiseBuf = null;
+
+  function ensure() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return true;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ctx = new AC();
+      noiseBuf = createNoiseBuffer(ctx);
+
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.85;
+      masterGain.connect(ctx.destination);
+
+      musicGain = ctx.createGain();
+      musicGain.gain.value = musicOn ? 0.16 : 0;
+      musicGain.connect(masterGain);
+
+      engineBus = ctx.createGain();
+      engineBus.gain.value = 0;
+      engineBus.connect(masterGain);
+
+      // Engine harmonic synth chain
+      engFilter = ctx.createBiquadFilter();
+      engFilter.type = 'lowpass';
+      engFilter.frequency.value = 420;
+      engFilter.Q.value = 3.2;
+
+      engGain = ctx.createGain();
+      engGain.gain.value = 0.2;
+
+      engOsc1 = ctx.createOscillator();
+      engOsc2 = ctx.createOscillator();
+      engSub = ctx.createOscillator();
+      engOsc1.type = 'sawtooth';
+      engOsc2.type = 'sawtooth';
+      engSub.type = 'triangle';
+      engOsc1.frequency.value = 60;
+      engOsc2.frequency.value = 90;
+      engSub.frequency.value = 30;
+
+      const osc1G = ctx.createGain(); osc1G.gain.value = 0.42;
+      const osc2G = ctx.createGain(); osc2G.gain.value = 0.24;
+      const subG = ctx.createGain(); subG.gain.value = 0.4;
+
+      engOsc1.connect(osc1G).connect(engFilter);
+      engOsc2.connect(osc2G).connect(engFilter);
+      engSub.connect(subG).connect(engFilter);
+      engFilter.connect(engGain).connect(engineBus);
+
+      // Turbo / high-RPM whine layer
+      turboOsc = ctx.createOscillator();
+      turboOsc.type = 'sine';
+      turboOsc.frequency.value = 700;
+      turboGain = ctx.createGain();
+      turboGain.gain.value = 0;
+      turboOsc.connect(turboGain).connect(engineBus);
+
+      // Tire screech (bandpass noise)
+      const scSrc = ctx.createBufferSource();
+      scSrc.buffer = noiseBuf;
+      scSrc.loop = true;
+      const scFilter = ctx.createBiquadFilter();
+      scFilter.type = 'bandpass';
+      scFilter.frequency.value = 1850;
+      scFilter.Q.value = 9;
+      screechGain = ctx.createGain();
+      screechGain.gain.value = 0;
+      scSrc.connect(scFilter).connect(screechGain).connect(masterGain);
+
+      // Wind rush at high speed (especially sports bike!)
+      const wSrc = ctx.createBufferSource();
+      wSrc.buffer = noiseBuf;
+      wSrc.loop = true;
+      const wFilter = ctx.createBiquadFilter();
+      wFilter.type = 'bandpass';
+      wFilter.frequency.value = 520;
+      wFilter.Q.value = 0.9;
+      windGain = ctx.createGain();
+      windGain.gain.value = 0;
+      wSrc.connect(wFilter).connect(windGain).connect(masterGain);
+
+      // Police siren
+      sirenOsc = ctx.createOscillator();
+      sirenOsc.type = 'triangle';
+      const sirenFilter = ctx.createBiquadFilter();
+      sirenFilter.type = 'bandpass';
+      sirenFilter.frequency.value = 900;
+      sirenFilter.Q.value = 2;
+      sirenGain = ctx.createGain();
+      sirenGain.gain.value = 0;
+      sirenOsc.connect(sirenFilter).connect(sirenGain).connect(masterGain);
+
+      engOsc1.start();
+      engOsc2.start();
+      engSub.start();
+      turboOsc.start();
+      scSrc.start();
+      wSrc.start();
+      sirenOsc.start();
+
+      unlocked = true;
+      startMusicLoop();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function kick(t) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(145, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+    g.gain.setValueAtTime(0.65, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g).connect(musicGain);
+    o.start(t);
+    o.stop(t + 0.24);
+  }
+
+  function snare(t) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 1100;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.28, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    src.connect(f).connect(g).connect(musicGain);
+    src.start(t);
+    src.stop(t + 0.12);
+  }
+
+  function hat(t, open) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 6500;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(open ? 0.14 : 0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.14 : 0.045));
+    src.connect(f).connect(g).connect(musicGain);
+    src.start(t);
+    src.stop(t + (open ? 0.16 : 0.06));
+  }
+
+  function bassNote(t, freq) {
+    const o = ctx.createOscillator();
+    const f = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(freq, t);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(620, t);
+    f.frequency.exponentialRampToValueAtTime(220, t + 0.18);
+    g.gain.setValueAtTime(0.32, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(f).connect(g).connect(musicGain);
+    o.start(t);
+    o.stop(t + 0.24);
+  }
+
+  function chordStab(t, notes) {
+    notes.forEach((freq) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.075, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      o.connect(g).connect(musicGain);
+      o.start(t);
+      o.stop(t + 0.38);
+    });
+  }
+
+  function leadNote(t, freq) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.16, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g).connect(musicGain);
+    o.start(t);
+    o.stop(t + 0.24);
+  }
+
+  function musicTick() {
+    if (!ctx || !musicOn || ctx.state !== 'running') return;
+    const t = ctx.currentTime + 0.02;
+    const s16 = stepIdx % 16;
+    const s32 = stepIdx % 32;
+    const s64 = stepIdx % 64;
+
+    // Drums
+    if (s16 === 0 || s16 === 4 || s16 === 8 || s16 === 12) kick(t);
+    if (s16 === 4 || s16 === 12) snare(t);
+    if (s16 % 2 === 0) hat(t, s16 === 14);
+
+    // Bassline (plays every step that has a freq)
+    const bFreq = BASS[s32];
+    if (bFreq > 0) bassNote(t, bFreq);
+
+    // Warm chord stab on beat 1 & offbeat 10
+    if (s16 === 0 || s16 === 10) {
+      chordStab(t, CHORDS[(stepIdx >> 4) % 4]);
+    }
+
+    // Sunny lead melody (cycles over 4 bars of 16 steps = 64 steps)
+    const lFreq = LEAD[s64];
+    if (lFreq > 0) leadNote(t, lFreq);
+
+    stepIdx++;
+  }
+
+  function startMusicLoop() {
+    if (seqTimer) return;
+    seqTimer = setInterval(musicTick, STEP_MS);
+  }
+
+  function exhaustPop() {
+    if (!ctx || !noiseBuf || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 340;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+    src.connect(f).connect(g).connect(engineBus);
+    src.start(t);
+    src.stop(t + 0.085);
+  }
+
+  window.PascaAudio = {
+    unlock: ensure,
+    getContext: () => ctx,
+    setMusic: function (on) {
+      musicOn = !!on;
+      if (musicGain && ctx) {
+        musicGain.gain.setTargetAtTime(musicOn ? 0.16 : 0, ctx.currentTime, 0.08);
+      }
+      if (musicOn && !unlocked) ensure();
+    },
+    isMusicOn: () => musicOn,
+    pause: function (paused) {
+      if (!ctx) return;
+      if (paused) ctx.suspend().catch(() => {});
+      else ctx.resume().catch(() => {});
+    },
+    getMetrics: function () {
+      return { rpm: currentRpm, gear: currentGear };
+    },
+    horn: function (isBike) {
+      if (!ensure() || !ctx) return;
+      const t = ctx.currentTime;
+      const freqs = isBike ? [680, 910] : [410, 515];
+      freqs.forEach((hz) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = isBike ? 'triangle' : 'sawtooth';
+        o.frequency.setValueAtTime(hz, t);
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = isBike ? 1800 : 1200;
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        o.connect(f).connect(g).connect(masterGain);
+        o.start(t);
+        o.stop(t + 0.3);
+      });
+    },
+    punch: function (hit) {
+      if (!ensure() || !ctx) return;
+      const t = ctx.currentTime;
+      if (hit) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(165, t);
+        o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+        g.gain.setValueAtTime(0.38, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        o.connect(g).connect(masterGain);
+        o.start(t);
+        o.stop(t + 0.15);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = hit ? 650 : 1200;
+      f.Q.value = 1.6;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(hit ? 0.28 : 0.12, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + (hit ? 0.1 : 0.08));
+      src.connect(f).connect(ng).connect(masterGain);
+      src.start(t);
+      src.stop(t + 0.11);
+    },
+    update: function (ride, dt, throttle, braking, steering, heat) {
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+
+      // Police siren wail
+      if (heat > 0) {
+        const phase = (Date.now() % 1100) / 1100;
+        const sirenHz = 660 + Math.sin(phase * Math.PI * 2) * 260;
+        sirenOsc.frequency.setTargetAtTime(sirenHz, now, 0.03);
+        sirenGain.gain.setTargetAtTime(0.055, now, 0.08);
+      } else {
+        sirenGain.gain.setTargetAtTime(0, now, 0.08);
+      }
+
+      if (!ride) {
+        engineBus.gain.setTargetAtTime(0, now, 0.09);
+        screechGain.gain.setTargetAtTime(0, now, 0.05);
+        windGain.gain.setTargetAtTime(0, now, 0.08);
+        currentRpm = 0;
+        currentGear = 0;
+        lastRideKind = null;
+        return;
+      }
+
+      const isBike = !!ride.isBike;
+      const isBus = !!ride.isBus || !!ride.bus || ride.col === '#8ecae6';
+      const isAuto = ride.col === '#f4a261';
+      const carType = ride.carType ?? 0; // 0: 1970 Buick GSX, 1: Toyota Fortuner, 2: Suzuki Swift
+      const kind = isBike ? 'bike' : isBus ? 'bus' : isAuto ? 'auto' : ('car' + carType);
+
+      if (kind !== lastRideKind) {
+        lastRideKind = kind;
+        if (isBike) {
+          // Screaming inline-4 sports bike harmonics
+          engOsc1.type = 'sawtooth';
+          engOsc2.type = 'square';
+          engSub.type = 'sawtooth';
+          engFilter.Q.value = 4.6;
+        } else if (isBus) {
+          // Deep chugging diesel bus
+          engOsc1.type = 'triangle';
+          engOsc2.type = 'sawtooth';
+          engSub.type = 'sine';
+          engFilter.Q.value = 1.8;
+        } else if (isAuto) {
+          // Buzzy 3-wheeler auto
+          engOsc1.type = 'square';
+          engOsc2.type = 'triangle';
+          engSub.type = 'triangle';
+          engFilter.Q.value = 3.0;
+        } else if (carType === 0) {
+          // 1970 Buick GSX — deep classic V8 muscle rumble
+          engOsc1.type = 'sawtooth';
+          engOsc2.type = 'square';
+          engSub.type = 'sawtooth';
+          engFilter.Q.value = 3.1;
+        } else if (carType === 1) {
+          // Toyota Fortuner — torquey turbo-diesel SUV thrum
+          engOsc1.type = 'triangle';
+          engOsc2.type = 'sawtooth';
+          engSub.type = 'sine';
+          engFilter.Q.value = 2.1;
+        } else {
+          // Suzuki Swift — crisp zippy 4-cylinder hatch
+          engOsc1.type = 'sawtooth';
+          engOsc2.type = 'triangle';
+          engSub.type = 'triangle';
+          engFilter.Q.value = 2.8;
+        }
+      }
+
+      const speed = Math.abs(ride.v || 0);
+      const maxV = isBike ? MAX_BIKE_V : isBus ? 220 : MAX_CAR_V;
+      const speedRatio = Math.min(1.15, speed / maxV);
+
+      // Compute realistic gear selection & RPM
+      const gears = isBike ? 6 : isBus ? 4 : 5;
+      if (speed < 4) {
+        currentGear = throttle ? 1 : 0;
+      } else if ((ride.v || 0) < -4) {
+        currentGear = -1;
+      } else {
+        const gFloat = Math.min(gears, Math.max(1, 1 + Math.floor(speedRatio * gears * 0.96)));
+        currentGear = gFloat;
+      }
+
+      if (currentGear !== lastGear && lastGear > 0 && currentGear > 0 && speed > 45) {
+        shiftCutTimer = 0.085;
+        if (currentGear < lastGear || (isBike && !throttle)) exhaustPop();
+      }
+      lastGear = currentGear;
+
+      if (shiftCutTimer > 0) shiftCutTimer = Math.max(0, shiftCutTimer - dt);
+
+      const gearBand = 1 / gears;
+      const targetRpm = speed < 4
+        ? (throttle ? (isBike ? 0.52 : 0.36) : 0.14)
+        : Math.min(1.0, Math.max(0.24, ((speedRatio % gearBand) / gearBand) * 0.72 + 0.25 + (throttle ? 0.14 : -0.06)));
+      currentRpm += (targetRpm - currentRpm) * Math.min(1, dt * (isBike ? 11 : 7));
+
+      // Pitch & timbre per vehicle class
+      let baseHz, secondRatio, filterHz, vol, turboHz, turboVol;
+      if (isBike) {
+        // High-revving superbike (110 Hz idle -> 420 Hz redline shriek!)
+        baseHz = 112 + currentRpm * 295;
+        secondRatio = 1.996; // screaming octave-ish inline-4 edge
+        filterHz = 620 + currentRpm * 2650 + (throttle ? 480 : 0);
+        vol = (throttle ? 0.22 : 0.11) * (shiftCutTimer > 0 ? 0.45 : 1);
+        turboHz = 1100 + currentRpm * 1400;
+        turboVol = currentRpm > 0.65 ? (currentRpm - 0.65) * 0.05 : 0;
+      } else if (isBus) {
+        baseHz = 36 + currentRpm * 52;
+        secondRatio = 1.5;
+        filterHz = 210 + currentRpm * 420;
+        vol = throttle ? 0.22 : 0.12;
+        turboHz = 420 + currentRpm * 520;
+        turboVol = throttle && currentRpm > 0.55 ? (currentRpm - 0.55) * 0.035 : 0;
+      } else if (isAuto) {
+        baseHz = 72 + currentRpm * 118;
+        secondRatio = 1.49;
+        filterHz = 420 + currentRpm * 900;
+        vol = throttle ? 0.18 : 0.1;
+        turboHz = 0;
+        turboVol = 0;
+      } else if (carType === 0) {
+        // 1970 Buick GSX — deep V8 muscle rumble (42 Hz idle -> 148 Hz thunder)
+        baseHz = 42 + currentRpm * 106;
+        secondRatio = 1.498;
+        filterHz = 280 + currentRpm * 1350 + (throttle ? 400 : 0);
+        vol = (throttle ? 0.27 : 0.14) * (shiftCutTimer > 0 ? 0.48 : 1);
+        turboHz = 0;
+        turboVol = 0;
+      } else if (carType === 1) {
+        // Toyota Fortuner — turbo-diesel SUV (46 Hz idle -> 132 Hz pull + turbo spool)
+        baseHz = 46 + currentRpm * 86;
+        secondRatio = 1.335;
+        filterHz = 250 + currentRpm * 860 + (throttle ? 260 : 0);
+        vol = (throttle ? 0.24 : 0.12) * (shiftCutTimer > 0 ? 0.55 : 1);
+        turboHz = 720 + currentRpm * 1350;
+        turboVol = throttle && currentRpm > 0.42 ? (currentRpm - 0.42) * 0.055 : 0;
+      } else {
+        // Suzuki Swift — crisp modern 4-cyl hatch (62 Hz idle -> 196 Hz rev)
+        baseHz = 62 + currentRpm * 134;
+        secondRatio = 1.502;
+        filterHz = 360 + currentRpm * 1550 + (throttle ? 320 : 0);
+        vol = (throttle ? 0.21 : 0.1) * (shiftCutTimer > 0 ? 0.52 : 1);
+        turboHz = 620 + currentRpm * 900;
+        turboVol = throttle && currentRpm > 0.72 ? (currentRpm - 0.72) * 0.025 : 0;
+      }
+
+      // Add subtle rev-limiter flutter near top RPM
+      const limiter = currentRpm > 0.94 && throttle ? (Math.sin(Date.now() * 0.085) > 0 ? 0.94 : 1.02) : 1;
+      engOsc1.frequency.setTargetAtTime(baseHz * limiter, now, 0.025);
+      engOsc2.frequency.setTargetAtTime(baseHz * secondRatio * limiter, now, 0.025);
+      engSub.frequency.setTargetAtTime(baseHz * 0.5, now, 0.03);
+      engFilter.frequency.setTargetAtTime(filterHz, now, 0.04);
+      engGain.gain.setTargetAtTime(vol, now, 0.04);
+      engineBus.gain.setTargetAtTime(1.0, now, 0.06);
+
+      if (turboVol > 0) {
+        turboOsc.frequency.setTargetAtTime(turboHz, now, 0.04);
+        turboGain.gain.setTargetAtTime(turboVol, now, 0.05);
+      } else {
+        turboGain.gain.setTargetAtTime(0, now, 0.06);
+      }
+
+      // Tire screech on hard brake or tight high-speed turn
+      const drifting = (braking && speed > 75) || (Math.abs(steering) > 0.6 && speed > (isBike ? 220 : 175));
+      screechGain.gain.setTargetAtTime(drifting ? Math.min(0.11, speed / 1800) : 0, now, 0.04);
+
+      // Wind rush at higher speed (stronger on open sports bike!)
+      const windLevel = speed > 90 ? Math.min(isBike ? 0.1 : 0.04, (speed - 90) / (isBike ? 2800 : 4500)) : 0;
+      windGain.gain.setTargetAtTime(windLevel, now, 0.08);
+    },
+  };
+})();
